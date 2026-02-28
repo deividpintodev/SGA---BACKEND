@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RECEPCIONISTA
+  INSTRUTOR
+}
+
+enum StatusPagamento {
+  PENDENTE
+  PAGO
+  ATRASADO
+  CANCELADO
+}
+
+enum StatusAluno {
+  ATIVO
+  INADIMPLENTE
+  INATIVO
+  TRANCADO
+}
+
+enum StatusAssinatura {
+  ATIVA
+  VENCIDA
+  CANCELADA
+}
+
+enum FormaPagamento {
+  DINHEIRO
+  PIX
+  CARTAO
+  TRANSFERENCIA
+}
+
+model Academia {
+  id        Int      @id @default(autoincrement())
+  nome      String
+  ativo     Boolean  @default(true)
+  criadoEm  DateTime @default(now())
+
+  users        User[]
+  alunos       Aluno[]
+  planos       Plano[]
+  despesas     Despesa[]
+  funcionarios Funcionario[]
+  categoria    Categoria[]
+}
+
+
+model User {
+  id       Int    @id @default(autoincrement())
+  login    String @unique
+  password String
+  role     Role   @default(RECEPCIONISTA)
+  academiaId   Int
+
+  academia    Academia @relation(fields: [academiaId], references: [id])
+}
+
+model Contato {
+  id         Int     @id @default(autoincrement())
+  telCelular String? @unique @db.VarChar(20)
+  telFixo    String? @unique @db.VarChar(20)
+  email      String? @unique @db.VarChar(255)
+
+  aluno        Aluno?
+  funcionarios Funcionario[]
+}
+
+model Aluno {
+  id           Int         @id @default(autoincrement())
+  nome         String
+  idade        Int
+  status       StatusAluno @default(ATIVO)
+  dataCadastro DateTime    @default(now())
+  contatoId    Int         @unique
+  academiaId   Int
+
+  academia    Academia     @relation(fields: [academiaId], references: [id])
+  contato     Contato      @relation(fields: [contatoId], references: [id])
+  assinaturas Assinatura[]
+  frequencias Frequencia[]
+}
+
+model Plano {
+  id          Int     @id @default(autoincrement())
+  nome        String
+  preco       Decimal @db.Decimal(10, 2)
+  duracaoDias Int
+  ativo       Boolean @default(true)
+  academiaId   Int
+
+  academia    Academia @relation(fields: [academiaId], references: [id])
+  assinaturas Assinatura[]
+}
+
+model Assinatura {
+  id      Int              @id @default(autoincrement())
+  alunoId Int
+  planoId Int
+  inicio  DateTime
+  fim     DateTime
+  status  StatusAssinatura @default(ATIVA)
+
+  aluno      Aluno       @relation(fields: [alunoId], references: [id])
+  plano      Plano       @relation(fields: [planoId], references: [id])
+  pagamentos Pagamento[]
+}
+
+model Pagamento {
+  id              Int              @id @default(autoincrement())
+  assinaturaId    Int
+  valor           Decimal          @db.Decimal(10, 2)
+  dataVencimento  DateTime
+  dataPagamento   DateTime?
+  forma           FormaPagamento?
+  status          StatusPagamento  @default(PENDENTE)
+
+  assinatura Assinatura @relation(fields: [assinaturaId], references: [id])
+}
+
+
+model Frequencia {
+  id      Int      @id @default(autoincrement())
+  alunoId Int
+  data    DateTime @default(now())
+
+  aluno Aluno @relation(fields: [alunoId], references: [id])
+}
+
+model Categoria {
+  id         Int      @id @default(autoincrement())
+  nome       String
+  academiaId Int
+
+  academia Academia @relation(fields: [academiaId], references: [id])
+  despesas Despesa[]
+
+  @@unique([nome, academiaId])
+}
+
+model Despesa {
+  id          Int      @id @default(autoincrement())
+  descricao   String
+  valor       Decimal  @db.Decimal(10, 2)
+  data        DateTime
+  recorrente  Boolean  @default(false)
+  categoriaId Int?
+  academiaId   Int
+
+  academia    Academia @relation(fields: [academiaId], references: [id])
+  categoria Categoria? @relation(fields: [categoriaId], references: [id])
+}
+
+model Profissao {
+  id      Int     @id @default(autoincrement())
+  nome    String
+  salario Decimal @db.Decimal(10, 2)
+
+  funcionarios Funcionario[]
+}
+
+model Funcionario {
+  id          Int    @id @default(autoincrement())
+  nome        String
+  profissaoId Int
+  contatoId   Int?   @unique
+  academiaId   Int
+
+  academia    Academia @relation(fields: [academiaId], references: [id])
+  profissao Profissao @relation(fields: [profissaoId], references: [id])
+  contato   Contato?  @relation(fields: [contatoId], references: [id])
+}

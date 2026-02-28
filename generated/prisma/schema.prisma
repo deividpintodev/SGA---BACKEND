@@ -1,0 +1,35 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  login    String
+  password String
+  admin    Int
+
+  pessoa   Pessoas? @relation(fields: [pessoaId], references: [id]) // Relacionamento com Pessoas
+  pessoaId String?  // FK para Pessoas
+}
+
+model Pessoas {
+  id     String  @id @default(auto()) @map("_id") @db.ObjectId
+  email  String  @unique
+  name   String
+  age    String
+
+  user   User[]  // Um Pessoa pode ter vários Users, ou se quiser 1:1, muda isso (explico abaixo)
+}
+
